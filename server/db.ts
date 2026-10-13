@@ -1,6 +1,6 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { ContentSection, InsertUser, Order, OrderItem, Product, SiteMenuItem, SitePage, StoreSetting, contentSections, orderItems, orders, products, siteMenuItems, sitePages, storeSettings, users } from "../drizzle/schema";
+import { ContentSection, DiscountCode, InsertUser, Order, OrderItem, Product, SiteMenuItem, SitePage, StoreSetting, contentSections, discountCodes, orderItems, orders, products, siteMenuItems, sitePages, storeSettings, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -38,6 +38,7 @@ let memorySettings = DEFAULT_SETTINGS;
 let memoryMenuItems = [...DEFAULT_MENU_ITEMS];
 let memoryPages = [...DEFAULT_PAGES];
 let memorySections: ContentSection[] = [];
+let memoryDiscountCodes: DiscountCode[] = [];
 let productsCache: { at: number; value: Product[] } | null = null;
 type ContentBundle = { settings: StoreSetting; menus: SiteMenuItem[]; pages: SitePage[]; sections: ContentSection[] };
 let contentCache: { at: number; value: ContentBundle } | null = null;
@@ -104,18 +105,45 @@ export async function deleteSection(id: number) { invalidateContent(); try { con
 
 export async function getContent(): Promise<ContentBundle> { if (contentCache && Date.now() - contentCache.at < CACHE_MS) return contentCache.value; const [settings, menus, pages, sections] = await Promise.all([getSettings(), listMenuItems(), listPages(), listSections("home")]); const value = { settings, menus, pages, sections }; contentCache = { at: Date.now(), value }; return value; }
 
+function normalizeDiscountCode(code: string) { return code.trim().toUpperCase(); }
+function calculateDiscountValue(discount: Pick<DiscountCode, "discountType" | "value" | "minOrderAmount">, subtotal: number) {
+  if (subtotal < discount.minOrderAmount) return 0;
+  const raw = discount.discountType === "percentage" ? Math.floor(subtotal * discount.value / 100) : discount.value;
+  return Math.max(0, Math.min(subtotal, raw));
+}
+export async function listDiscountCodes() { try { const db = await getDb(); if (db) return await db.select().from(discountCodes).orderBy(desc(discountCodes.createdAt)); } catch (error) { console.warn("[Database] discount list fallback:", error); } return memoryDiscountCodes; }
+export async function createDiscountCode(input: Omit<DiscountCode, "id" | "createdAt" | "updatedAt" | "usedCount">) { const values = { ...input, code: normalizeDiscountCode(input.code), usedCount: 0 }; try { const db = await getDb(); if (db) { const result = await db.insert(discountCodes).values(values); return (await db.select().from(discountCodes).where(eq(discountCodes.id, Number(result[0].insertId))).limit(1))[0]; } } catch (error) { console.warn("[Database] discount create fallback:", error); } const row = { ...values, id: Math.max(...memoryDiscountCodes.map(item => item.id), 0) + 1, createdAt: new Date(), updatedAt: new Date() } as DiscountCode; memoryDiscountCodes = [row, ...memoryDiscountCodes]; return row; }
+export async function updateDiscountCode(id: number, input: Partial<Omit<DiscountCode, "id" | "createdAt" | "updatedAt" | "usedCount">>) { const normalized = input.code ? { ...input, code: normalizeDiscountCode(input.code) } : input; try { const db = await getDb(); if (db) { await db.update(discountCodes).set({ ...normalized, updatedAt: new Date() }).where(eq(discountCodes.id, id)); return (await db.select().from(discountCodes).where(eq(discountCodes.id, id)).limit(1))[0]; } } catch (error) { console.warn("[Database] discount update fallback:", error); } memoryDiscountCodes = memoryDiscountCodes.map(item => item.id === id ? { ...item, ...normalized, updatedAt: new Date() } : item); return memoryDiscountCodes.find(item => item.id === id); }
+export async function deleteDiscountCode(id: number) { try { const db = await getDb(); if (db) { await db.delete(discountCodes).where(eq(discountCodes.id, id)); return true; } } catch (error) { console.warn("[Database] discount delete fallback:", error); } memoryDiscountCodes = memoryDiscountCodes.filter(item => item.id !== id); return true; }
+export async function previewDiscount(code: string, subtotal: number) { const normalized = normalizeDiscountCode(code); if (!normalized) throw new Error("اكتبي كود الخصم أولاً"); try { const db = await getDb(); if (db) { const discount = (await db.select().from(discountCodes).where(eq(discountCodes.code, normalized)).limit(1))[0]; if (!discount || !discount.active) throw new Error("كود الخصم غير صالح أو متوقف"); if (discount.maxUses !== null && discount.usedCount >= discount.maxUses) throw new Error("انتهت مرات استخدام كود الخصم"); if (subtotal < discount.minOrderAmount) throw new Error(`الحد الأدنى لاستخدام الكود ${discount.minOrderAmount} ج.م`); const amount = calculateDiscountValue(discount, subtotal); return { code: discount.code, discountType: discount.discountType, value: discount.value, amount, total: subtotal - amount }; } } catch (error) { if (error instanceof Error && !error.message.includes("discount")) throw error; if (error instanceof Error) throw error; } const discount = memoryDiscountCodes.find(item => item.code === normalized && item.active); if (!discount) throw new Error("كود الخصم غير صالح أو متوقف"); if (discount.maxUses !== null && discount.usedCount >= discount.maxUses) throw new Error("انتهت مرات استخدام كود الخصم"); if (subtotal < discount.minOrderAmount) throw new Error(`الحد الأدنى لاستخدام الكود ${discount.minOrderAmount} ج.م`); const amount = calculateDiscountValue(discount, subtotal); return { code: discount.code, discountType: discount.discountType, value: discount.value, amount, total: subtotal - amount }; }
+
 function makeOrderCode() { return `AK-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`; }
-export type CreateOrderInput = { customerName: string; phone: string; address: string; total: number; itemCount: number; items: Array<{ productId: number; productName: string; price: number; quantity: number; imageUrl: string }> };
+export type CreateOrderInput = { customerName: string; phone: string; address: string; subtotal: number; discountCode?: string | null; discountAmount?: number; total: number; itemCount: number; items: Array<{ productId: number; productName: string; price: number; quantity: number; imageUrl: string }> };
 export async function createOrder(input: CreateOrderInput) {
   const orderCode = makeOrderCode();
-  const base = { orderCode, customerName: input.customerName, phone: input.phone, address: input.address, status: "pending" as const, total: input.total, itemCount: input.itemCount };
   const db = await getDb();
   if (!db) throw new Error("قاعدة البيانات غير متاحة، لم يتم تسجيل الطلب");
   try {
     return await db.transaction(async tx => {
+      const productRows = await tx.select({ id: products.id, price: products.price }).from(products);
+      const persistedItems = input.items.map(item => ({ ...item, price: productRows.find(product => product.id === item.productId)?.price ?? item.price }));
+      const subtotal = persistedItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const itemCount = persistedItems.reduce((sum, item) => sum + item.quantity, 0);
+      let discountAmount = 0;
+      let normalizedCode: string | null = null;
+      if (input.discountCode) {
+        normalizedCode = normalizeDiscountCode(input.discountCode);
+        const discount = (await tx.select().from(discountCodes).where(eq(discountCodes.code, normalizedCode)).limit(1))[0];
+        if (!discount || !discount.active) throw new Error("كود الخصم غير صالح أو متوقف");
+        if (discount.maxUses !== null && discount.usedCount >= discount.maxUses) throw new Error("انتهت مرات استخدام كود الخصم");
+        if (subtotal < discount.minOrderAmount) throw new Error(`الحد الأدنى لاستخدام الكود ${discount.minOrderAmount} ج.م`);
+        discountAmount = calculateDiscountValue(discount, subtotal);
+        await tx.update(discountCodes).set({ usedCount: sql`${discountCodes.usedCount} + 1`, updatedAt: new Date() }).where(eq(discountCodes.id, discount.id));
+      }
+      const base = { orderCode, customerName: input.customerName, phone: input.phone, address: input.address, status: "pending" as const, subtotal, discountCode: normalizedCode, discountAmount, total: subtotal - discountAmount, itemCount };
       const result = await tx.insert(orders).values(base);
       const orderId = Number(result[0].insertId);
-      await tx.insert(orderItems).values(input.items.map(item => ({ ...item, orderId })));
+      await tx.insert(orderItems).values(persistedItems.map(item => ({ ...item, orderId })));
       const order = (await tx.select().from(orders).where(eq(orders.orderCode, orderCode)).limit(1))[0];
       if (!order) throw new Error("تعذر التحقق من حفظ الطلب");
       return { ...order, items: input.items };

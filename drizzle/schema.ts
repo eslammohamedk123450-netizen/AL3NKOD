@@ -104,6 +104,19 @@ export const contentSections = mysqlTable("contentSections", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+export const discountCodes = mysqlTable("discountCodes", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  discountType: mysqlEnum("discountType", ["percentage", "fixed"]).default("percentage").notNull(),
+  value: int("value").notNull(),
+  minOrderAmount: int("minOrderAmount").default(0).notNull(),
+  maxUses: int("maxUses"),
+  usedCount: int("usedCount").default(0).notNull(),
+  active: int("active").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 export const orders = mysqlTable("orders", {
   id: int("id").autoincrement().primaryKey(),
   orderCode: varchar("orderCode", { length: 32 }).notNull().unique(),
@@ -111,6 +124,9 @@ export const orders = mysqlTable("orders", {
   phone: varchar("phone", { length: 30 }).notNull(),
   address: text("address").notNull(),
   status: mysqlEnum("status", ["pending", "confirmed", "preparing", "shipped", "completed", "cancelled"]).default("pending").notNull(),
+  subtotal: int("subtotal").default(0).notNull(),
+  discountCode: varchar("discountCode", { length: 64 }),
+  discountAmount: int("discountAmount").default(0).notNull(),
   total: int("total").notNull(),
   itemCount: int("itemCount").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -131,6 +147,7 @@ export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type Product = typeof products.$inferSelect;
 export type Order = typeof orders.$inferSelect;
+export type DiscountCode = typeof discountCodes.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type StoreSetting = typeof storeSettings.$inferSelect;
 export type SitePage = typeof sitePages.$inferSelect;
