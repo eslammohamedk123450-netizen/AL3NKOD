@@ -55,6 +55,12 @@ export const storeSettings = mysqlTable("storeSettings", {
   showProducts: int("showProducts").default(1).notNull(),
   showStory: int("showStory").default(1).notNull(),
   showNewsletter: int("showNewsletter").default(1).notNull(),
+  instagramUrl: varchar("instagramUrl", { length: 500 }).default("#instagram").notNull(),
+  facebookUrl: varchar("facebookUrl", { length: 500 }).default("#facebook").notNull(),
+  tiktokUrl: varchar("tiktokUrl", { length: 500 }).default("#tiktok").notNull(),
+  twitterUrl: varchar("twitterUrl", { length: 500 }).default("#twitter").notNull(),
+  whatsappOrderMessage: varchar("whatsappOrderMessage", { length: 500 }).default("مرحباً آخر العنقود، أود تأكيد طلبي رقم {orderCode}.").notNull(),
+  checkoutInstructions: varchar("checkoutInstructions", { length: 500 }).default("بعد التسجيل اضغطي على زر واتساب لإرسال تفاصيل طلبك والتواصل مع فريق آخر العنقود.").notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
