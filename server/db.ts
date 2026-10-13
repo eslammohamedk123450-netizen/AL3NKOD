@@ -106,7 +106,23 @@ export async function getContent(): Promise<ContentBundle> { if (contentCache &&
 
 function makeOrderCode() { return `AK-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`; }
 export type CreateOrderInput = { customerName: string; phone: string; address: string; total: number; itemCount: number; items: Array<{ productId: number; productName: string; price: number; quantity: number; imageUrl: string }> };
-export async function createOrder(input: CreateOrderInput) { const orderCode = makeOrderCode(); const base = { orderCode, customerName: input.customerName, phone: input.phone, address: input.address, status: "pending" as const, total: input.total, itemCount: input.itemCount }; try { const db = await getDb(); if (db) { const result = await db.insert(orders).values(base); const orderId = Number(result[0].insertId); await db.insert(orderItems).values(input.items.map(item => ({ ...item, orderId }))); const order = (await db.select().from(orders).where(eq(orders.orderCode, orderCode)).limit(1))[0]; return { ...order, items: input.items }; } } catch (error) { console.warn("[Database] createOrder fallback:", error); } const order = { ...base, id: memoryOrders.length + 1, createdAt: new Date(), updatedAt: new Date(), items: input.items.map((item, index) => ({ ...item, id: index + 1, orderId: memoryOrders.length + 1, product: memoryProducts.find(product => product.id === item.productId) ?? memoryProducts[0] })) } as Order & { items: Array<OrderItem & { product: Product }> }; memoryOrders = [order, ...memoryOrders]; return order; }
+export async function createOrder(input: CreateOrderInput) {
+  const orderCode = makeOrderCode();
+  const base = { orderCode, customerName: input.customerName, phone: input.phone, address: input.address, status: "pending" as const, total: input.total, itemCount: input.itemCount };
+  const db = await getDb();
+  if (!db) throw new Error("قاعدة البيانات غير متاحة، لم يتم تسجيل الطلب");
+  try {
+    const result = await db.insert(orders).values(base);
+    const orderId = Number(result[0].insertId);
+    await db.insert(orderItems).values(input.items.map(item => ({ ...item, orderId })));
+    const order = (await db.select().from(orders).where(eq(orders.orderCode, orderCode)).limit(1))[0];
+    if (!order) throw new Error("تعذر قراءة الطلب بعد حفظه");
+    return { ...order, items: input.items };
+  } catch (error) {
+    console.error("[Database] createOrder failed:", error);
+    throw error;
+  }
+}
 export async function getOrderByCode(orderCode: string) { try { const db = await getDb(); if (db) { const order = (await db.select().from(orders).where(eq(orders.orderCode, orderCode)).limit(1))[0]; if (order) return { ...order, items: await db.select().from(orderItems).where(eq(orderItems.orderId, order.id)) }; } } catch (error) { console.warn("[Database] getOrder fallback:", error); } return memoryOrders.find(order => order.orderCode.toLowerCase() === orderCode.toLowerCase()); }
 export async function listOrders() { try { const db = await getDb(); if (db) return await db.select().from(orders).orderBy(desc(orders.createdAt)); } catch (error) { console.warn("[Database] listOrders fallback:", error); } return memoryOrders; }
 export async function updateOrderStatus(orderCode: string, status: Order["status"]) { try { const db = await getDb(); if (db) { await db.update(orders).set({ status, updatedAt: new Date() }).where(eq(orders.orderCode, orderCode)); return getOrderByCode(orderCode); } } catch (error) { console.warn("[Database] updateOrderStatus fallback:", error); } memoryOrders = memoryOrders.map(order => order.orderCode === orderCode ? { ...order, status, updatedAt: new Date() } : order); return memoryOrders.find(order => order.orderCode === orderCode); }
