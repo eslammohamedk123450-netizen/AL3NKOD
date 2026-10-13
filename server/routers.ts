@@ -11,7 +11,7 @@ const settingsInput = z.object({ siteName: z.string().min(2), logoText: z.string
 const menuInput = z.object({ label: z.string().min(1), href: z.string().min(1), location: z.enum(["header", "footer"]), sortOrder: z.number().int().min(0), enabled: z.number().int().min(0).max(1) });
 const pageInput = z.object({ title: z.string().min(2), slug: z.string().min(2), path: z.string().min(2), body: z.string().min(2), metaTitle: z.string().nullable(), published: z.number().int().min(0).max(1), sortOrder: z.number().int().min(0) });
 const sectionInput = z.object({ pageSlug: z.string().min(1), sectionType: z.string().min(1), title: z.string().min(2), subtitle: z.string().nullable(), body: z.string().min(2), imageUrl: z.string().nullable(), buttonLabel: z.string().nullable(), buttonHref: z.string().nullable(), enabled: z.number().int().min(0).max(1), sortOrder: z.number().int().min(0) });
-const discountInput = z.object({ code: z.string().trim().min(3).max(64), discountType: z.enum(["percentage", "fixed"]), value: z.number().int().positive(), minOrderAmount: z.number().int().nonnegative(), maxUses: z.number().int().positive().nullable(), active: z.number().int().min(0).max(1) });
+const discountInput = z.object({ code: z.string().trim().min(3).max(64), discountType: z.enum(["percentage", "fixed"]), value: z.number().int().positive(), minOrderAmount: z.number().int().nonnegative(), maxUses: z.number().int().positive().nullable(), expiresAt: z.string().nullable(), active: z.number().int().min(0).max(1) });
 
 export const appRouter = router({
   system: systemRouter,
@@ -35,8 +35,8 @@ export const appRouter = router({
     createProduct: publicProcedure.input(productInput).mutation(({ input }) => createProduct(input)),
     updateProduct: publicProcedure.input(z.object({ id: z.number().int(), data: productInput.partial() })).mutation(({ input }) => updateProduct(input.id, input.data)),
     deleteProduct: publicProcedure.input(z.object({ id: z.number().int() })).mutation(({ input }) => deleteProduct(input.id)),
-    createDiscountCode: publicProcedure.input(discountInput).mutation(({ input }) => createDiscountCode(input)),
-    updateDiscountCode: publicProcedure.input(z.object({ id: z.number().int(), data: discountInput.partial() })).mutation(({ input }) => updateDiscountCode(input.id, input.data)),
+    createDiscountCode: publicProcedure.input(discountInput).mutation(({ input }) => createDiscountCode({ ...input, expiresAt: input.expiresAt ? new Date(`${input.expiresAt}T23:59:59+03:00`) : null })),
+    updateDiscountCode: publicProcedure.input(z.object({ id: z.number().int(), data: discountInput.partial() })).mutation(({ input }) => { const { expiresAt, ...data } = input.data; return updateDiscountCode(input.id, { ...data, ...(expiresAt !== undefined ? { expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59+03:00`) : null } : {}) }); }),
     deleteDiscountCode: publicProcedure.input(z.object({ id: z.number().int() })).mutation(({ input }) => deleteDiscountCode(input.id)),
     updateSettings: publicProcedure.input(settingsInput).mutation(({ input }) => updateSettings(input)),
     createMenuItem: publicProcedure.input(menuInput).mutation(({ input }) => createMenuItem(input)),

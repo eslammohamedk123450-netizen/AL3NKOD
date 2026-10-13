@@ -111,6 +111,7 @@ export const discountCodes = mysqlTable("discountCodes", {
   value: int("value").notNull(),
   minOrderAmount: int("minOrderAmount").default(0).notNull(),
   maxUses: int("maxUses"),
+  expiresAt: timestamp("expiresAt"),
   usedCount: int("usedCount").default(0).notNull(),
   active: int("active").default(1).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
