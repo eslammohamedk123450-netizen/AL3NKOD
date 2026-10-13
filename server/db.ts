@@ -112,15 +112,17 @@ export async function createOrder(input: CreateOrderInput) {
   const db = await getDb();
   if (!db) throw new Error("قاعدة البيانات غير متاحة، لم يتم تسجيل الطلب");
   try {
-    const result = await db.insert(orders).values(base);
-    const orderId = Number(result[0].insertId);
-    await db.insert(orderItems).values(input.items.map(item => ({ ...item, orderId })));
-    const order = (await db.select().from(orders).where(eq(orders.orderCode, orderCode)).limit(1))[0];
-    if (!order) throw new Error("تعذر قراءة الطلب بعد حفظه");
-    return { ...order, items: input.items };
+    return await db.transaction(async tx => {
+      const result = await tx.insert(orders).values(base);
+      const orderId = Number(result[0].insertId);
+      await tx.insert(orderItems).values(input.items.map(item => ({ ...item, orderId })));
+      const order = (await tx.select().from(orders).where(eq(orders.orderCode, orderCode)).limit(1))[0];
+      if (!order) throw new Error("تعذر التحقق من حفظ الطلب");
+      return { ...order, items: input.items };
+    });
   } catch (error) {
-    console.error("[Database] createOrder failed:", error);
-    throw error;
+    console.error("[Database] createOrder transaction failed:", error);
+    throw new Error("تعذر حفظ الطلب في قاعدة البيانات، لم يتم فتح واتساب");
   }
 }
 export async function getOrderByCode(orderCode: string) { try { const db = await getDb(); if (db) { const order = (await db.select().from(orders).where(eq(orders.orderCode, orderCode)).limit(1))[0]; if (order) return { ...order, items: await db.select().from(orderItems).where(eq(orderItems.orderId, order.id)) }; } } catch (error) { console.warn("[Database] getOrder fallback:", error); } return memoryOrders.find(order => order.orderCode.toLowerCase() === orderCode.toLowerCase()); }

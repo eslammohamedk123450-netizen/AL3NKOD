@@ -160,7 +160,7 @@ function CheckoutDialog() {
     if (cart.length === 0) return;
     const payload = { ...form, total, itemCount: totalItems, items: cart.map(item => ({ productId: item.id, productName: item.name, price: item.price, quantity: item.quantity, imageUrl: item.imageUrl })) };
     let code: string;
-    try { const result = await mutation.mutateAsync(payload); code = result.orderCode; } catch (error) { toast.error("تعذر تسجيل الطلب", { description: "لم يتم فتح واتساب لأن الطلب لم يُحفظ. حاولي مرة أخرى بعد لحظات." }); return; }
+    try { const result = await mutation.mutateAsync(payload); code = result.orderCode; } catch (error) { const message = error instanceof Error && error.message ? error.message : "تعذر الاتصال بقاعدة البيانات"; toast.error("تعذر تسجيل الطلب", { description: message }); return; }
     setSubmitted({ code, total }); clearCart();
   };
   const storeSettings = settings.data as StoreSettings | undefined;
