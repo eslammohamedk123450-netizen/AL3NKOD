@@ -3,6 +3,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { publicProcedure, router } from "./_core/trpc";
+import { uploadImageData } from "./storage";
 import { createDiscountCode, createOrder, createProduct, createMenuItem, createPage, createSection, deleteDiscountCode, deleteMenuItem, deletePage, deleteProduct, deleteSection, getContent, getOrderByCode, getSettings, listDiscountCodes, previewDiscount, listMenuItems, listOrders, listPages, listProducts, listSections, updateDiscountCode, updateMenuItem, updateOrderStatus, updatePage, updateProduct, updateSection, updateSettings } from "./db";
 
 const statusSchema = z.enum(["pending", "confirmed", "preparing", "shipped", "completed", "cancelled"]);
@@ -13,7 +14,10 @@ const pageInput = z.object({ title: z.string().min(2), slug: z.string().min(2), 
 const sectionInput = z.object({ pageSlug: z.string().min(1), sectionType: z.string().min(1), title: z.string().min(2), subtitle: z.string().nullable(), body: z.string().min(2), imageUrl: z.string().nullable(), buttonLabel: z.string().nullable(), buttonHref: z.string().nullable(), enabled: z.number().int().min(0).max(1), sortOrder: z.number().int().min(0) });
 const discountInput = z.object({ code: z.string().trim().min(3).max(64), discountType: z.enum(["percentage", "fixed"]), value: z.number().int().positive(), minOrderAmount: z.number().int().nonnegative(), maxUses: z.number().int().positive().nullable(), expiresAt: z.string().nullable(), active: z.number().int().min(0).max(1) });
 
+const imageUploadInput = z.object({ dataUrl: z.string().max(12_000_000), contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif"]), filename: z.string().min(1).max(160) });
+
 export const appRouter = router({
+  media: router({ uploadImage: publicProcedure.input(imageUploadInput).mutation(({ input }) => uploadImageData(input)) }),
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
