@@ -63,7 +63,8 @@ function Logo({ siteName = "آخر العنقود", tagline = "اختيارات 
 
 function Header({ search, onSearch }: { search?: string; onSearch?: (value: string) => void }) {
   const { cart, setCartOpen } = useStore();
-  const contentQuery = trpc.store.content.useQuery();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const contentQuery = trpc.store.content.useQuery(undefined, { staleTime: 60_000 });
   const cms = contentQuery.data as CmsContent | undefined;
   const settings = cms?.settings ?? FALLBACK_SETTINGS;
   const menuItems = cms?.menus.filter(item => item.location === "header" && item.enabled) ?? [
@@ -75,10 +76,11 @@ function Header({ search, onSearch }: { search?: string; onSearch?: (value: stri
   ];
   const count = cart.reduce((sum, item) => sum + item.quantity, 0);
   return <>
+    {mobileMenuOpen && <><div className="mobile-menu-backdrop" onClick={() => setMobileMenuOpen(false)} /><aside className="mobile-menu-panel" aria-label="القائمة الجانبية"><div className="mobile-menu-head"><Logo siteName={settings.logoText || settings.siteName} tagline={settings.tagline} /><button className="icon-button" aria-label="إغلاق القائمة" onClick={() => setMobileMenuOpen(false)}><X size={19} /></button></div><nav>{menuItems.sort((a, b) => a.sortOrder - b.sortOrder).map(item => <a href={item.href} key={item.id} onClick={() => setMobileMenuOpen(false)}>{item.label}<ArrowLeft size={15} /></a>)}</nav><button className="button button-primary wide" onClick={() => { setMobileMenuOpen(false); setCartOpen(true); }}><ShoppingBag size={16} /> افتحي السلة ({count})</button></aside></>}
     <div className="announcement"><Sparkles size={14} /> <span>{settings.announcement}</span><span className="announcement-dot" /> <span>تغليف أنيق لكل مناسبة</span></div>
     <header className="site-header">
       <div className="container header-inner">
-        <button className="icon-button mobile-menu" aria-label="فتح القائمة"><Menu size={20} /></button>
+        <button className="icon-button mobile-menu" aria-label="فتح القائمة" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)}><Menu size={20} /></button>
         <Logo siteName={settings.logoText || settings.siteName} tagline={settings.tagline} />
         <nav className="desktop-nav">{menuItems.sort((a, b) => a.sortOrder - b.sortOrder).map(item => <a href={item.href} key={item.id}>{item.label}</a>)}</nav>
         <div className="header-actions">
@@ -92,7 +94,7 @@ function Header({ search, onSearch }: { search?: string; onSearch?: (value: stri
 }
 
 function Footer() {
-  const contentQuery = trpc.store.content.useQuery();
+  const contentQuery = trpc.store.content.useQuery(undefined, { staleTime: 60_000 });
   const cms = contentQuery.data as CmsContent | undefined;
   const settings = cms?.settings ?? FALLBACK_SETTINGS;
   const footerMenus = cms?.menus.filter(item => item.location === "footer" && item.enabled) ?? [];
@@ -119,8 +121,8 @@ function CustomSections({ sections }: { sections: CmsSection[] }) {
 function Storefront() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("الكل");
-  const productsQuery = trpc.store.products.useQuery({});
-  const contentQuery = trpc.store.content.useQuery();
+  const productsQuery = trpc.store.products.useQuery({}, { staleTime: 60_000 });
+  const contentQuery = trpc.store.content.useQuery(undefined, { staleTime: 60_000 });
   const products = (productsQuery.data as Product[] | undefined) ?? FALLBACK_PRODUCTS;
   const cms = contentQuery.data as CmsContent | undefined;
   const settings = cms?.settings ?? FALLBACK_SETTINGS;
@@ -188,7 +190,7 @@ function TrackPage() {
 
 function ProductPage() {
   const { slug } = useParams<{ slug: string }>();
-  const productsQuery = trpc.store.products.useQuery({});
+  const productsQuery = trpc.store.products.useQuery({}, { staleTime: 60_000 });
   const product = ((productsQuery.data as Product[] | undefined) ?? FALLBACK_PRODUCTS).find(item => item.slug === slug) || FALLBACK_PRODUCTS[0];
   const { addToCart } = useStore();
   return <div className="page"><SiteShell><main className="container product-page"><Link className="back-link" href="/"><ArrowRightIcon /> العودة للمجموعة</Link><div className="product-detail"><div className="detail-image"><img src={product.imageUrl} alt={product.name} /><span className="detail-badge">{product.badge || "مختار لك"}</span></div><div className="detail-copy"><span className="eyebrow"><span className="eyebrow-line" /> {product.category}</span><h1>{product.name}</h1><div className="rating"><span className="stars">★★★★★</span><span>4.9 · اختيارات محبوبة</span></div><div className="detail-price"><b>{formatPrice(product.price)}</b>{product.compareAtPrice && <del>{formatPrice(product.compareAtPrice)}</del>}</div><p>{product.description}</p><div className="detail-meta"><span><ShieldCheck size={18} /><b>اختيار أصلي</b><small>مختار بعناية</small></span><span><Package size={18} /><b>تغليف أنيق</b><small>يصل كما تتمنين</small></span></div><button className="button button-primary wide" onClick={() => addToCart(product)}>أضيفي إلى السلة <ShoppingBag size={17} /></button><div className="detail-note"><Truck size={17} /> شحن سريع لكل محافظات مصر · الدفع عند الاستلام</div></div></div></main></SiteShell></div>;
@@ -237,10 +239,10 @@ function ContentManager({ cms, settings, setSettings, saveSettings }: { cms?: Cm
 }
 
 function AdminPage() {
-  const productsQuery = trpc.store.products.useQuery({});
+  const productsQuery = trpc.store.products.useQuery({}, { staleTime: 60_000 });
   const ordersQuery = trpc.store.orders.useQuery();
   const settingsQuery = trpc.store.settings.useQuery();
-  const contentQuery = trpc.store.content.useQuery();
+  const contentQuery = trpc.store.content.useQuery(undefined, { staleTime: 60_000 });
   const utils = trpc.useUtils();
   const updateStatus = trpc.store.updateOrderStatus.useMutation({ onSuccess: () => utils.store.orders.invalidate() });
   const updateSettingsMutation = trpc.store.updateSettings.useMutation({ onSuccess: () => { utils.store.settings.invalidate(); utils.store.content.invalidate(); toast.success("تم حفظ إعدادات المتجر"); } });
