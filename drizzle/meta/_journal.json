@@ -15,6 +15,13 @@
       "when": 1791923933388,
       "tag": "0001_superb_hammerhead",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1791924900933,
+      "tag": "0002_mature_junta",
+      "breakpoints": true
     }
   ]
 }

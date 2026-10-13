@@ -38,10 +38,63 @@ export const products = mysqlTable("products", {
 export const storeSettings = mysqlTable("storeSettings", {
   id: int("id").autoincrement().primaryKey(),
   siteName: varchar("siteName", { length: 120 }).notNull(),
+  logoText: varchar("logoText", { length: 120 }).default("آخر العنقود").notNull(),
   tagline: varchar("tagline", { length: 255 }).notNull(),
   whatsappNumber: varchar("whatsappNumber", { length: 40 }).notNull(),
   announcement: varchar("announcement", { length: 255 }).notNull(),
   primaryColor: varchar("primaryColor", { length: 20 }).notNull(),
+  heroTitle: varchar("heroTitle", { length: 255 }).default("عطوركِ... أثرٌ لا يُنسى").notNull(),
+  heroSubtitle: varchar("heroSubtitle", { length: 500 }).default("اكتشفي قطعاً صغيرة تصنع فرقاً كبيراً. عطور، إكسسوارات، وتفاصيل تشبهك.").notNull(),
+  heroPrimaryLabel: varchar("heroPrimaryLabel", { length: 120 }).default("تسوّقي المجموعة").notNull(),
+  heroPrimaryHref: varchar("heroPrimaryHref", { length: 255 }).default("#new").notNull(),
+  heroSecondaryLabel: varchar("heroSecondaryLabel", { length: 120 }).default("تعرفي على حكايتنا").notNull(),
+  heroSecondaryHref: varchar("heroSecondaryHref", { length: 255 }).default("#story").notNull(),
+  footerNote: varchar("footerNote", { length: 255 }).default("قطع منتقاة لتكمّل حضورك وتبقى في الذاكرة.").notNull(),
+  showHero: int("showHero").default(1).notNull(),
+  showCollections: int("showCollections").default(1).notNull(),
+  showProducts: int("showProducts").default(1).notNull(),
+  showStory: int("showStory").default(1).notNull(),
+  showNewsletter: int("showNewsletter").default(1).notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const sitePages = mysqlTable("sitePages", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 160 }).notNull(),
+  slug: varchar("slug", { length: 160 }).notNull().unique(),
+  path: varchar("path", { length: 255 }).notNull().unique(),
+  body: text("body").notNull(),
+  metaTitle: varchar("metaTitle", { length: 255 }),
+  published: int("published").default(1).notNull(),
+  sortOrder: int("sortOrder").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const siteMenuItems = mysqlTable("siteMenuItems", {
+  id: int("id").autoincrement().primaryKey(),
+  label: varchar("label", { length: 120 }).notNull(),
+  href: varchar("href", { length: 255 }).notNull(),
+  location: varchar("location", { length: 30 }).default("header").notNull(),
+  sortOrder: int("sortOrder").default(0).notNull(),
+  enabled: int("enabled").default(1).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const contentSections = mysqlTable("contentSections", {
+  id: int("id").autoincrement().primaryKey(),
+  pageSlug: varchar("pageSlug", { length: 160 }).default("home").notNull(),
+  sectionType: varchar("sectionType", { length: 40 }).default("text").notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  subtitle: varchar("subtitle", { length: 255 }),
+  body: text("body").notNull(),
+  imageUrl: varchar("imageUrl", { length: 1000 }),
+  buttonLabel: varchar("buttonLabel", { length: 120 }),
+  buttonHref: varchar("buttonHref", { length: 255 }),
+  enabled: int("enabled").default(1).notNull(),
+  sortOrder: int("sortOrder").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
@@ -74,3 +127,6 @@ export type Product = typeof products.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type StoreSetting = typeof storeSettings.$inferSelect;
+export type SitePage = typeof sitePages.$inferSelect;
+export type SiteMenuItem = typeof siteMenuItems.$inferSelect;
+export type ContentSection = typeof contentSections.$inferSelect;
