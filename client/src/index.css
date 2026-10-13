@@ -146,3 +146,16 @@ h1 em,h2 em { font-family:'Playfair Display',serif; color:var(--berry); font-wei
 .discount-status { font-size:10px; }.discount-status.active { color:#2d7a55; }.discount-status.inactive { color:var(--muted); }.discount-actions { display:flex; align-items:center; gap:7px; }.discount-actions .button { padding:8px 12px; font-size:10px; }
 .empty-state { text-align:center; color:var(--muted); padding:28px; font-size:12px; }
 @media (max-width:700px) { .coupon-row { flex-direction:column; }.coupon-row .button { width:100%; }.discount-form-grid { grid-template-columns:1fr; }.discount-row { grid-template-columns:1fr auto; }.discount-row > .discount-status { grid-column:1; }.discount-actions { grid-column:2; grid-row:1 / span 2; } }
+
+.product-create-card { margin-bottom:19px; padding-bottom:22px; }
+.product-form-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px 18px; padding:4px 22px 18px; }
+.product-form-grid label { display:block; color:var(--berry-deep); font-size:11px; font-weight:700; }
+.product-form-grid input,.product-form-grid textarea { width:100%; margin-top:7px; border:1px solid var(--line); background:#fff; color:var(--ink); outline:none; padding:11px 12px; font-size:11px; resize:vertical; }
+.product-form-grid input:focus,.product-form-grid textarea:focus { border-color:var(--berry); }
+.product-form-grid .full-field { grid-column:1 / -1; }
+.product-create-card > .button { margin:0 22px; }
+.product-form-grid small { display:block; color:var(--muted); font-size:9px; font-weight:400; margin-top:5px; }
+.product-image-field img { display:block; width:72px; height:72px; object-fit:cover; margin-top:9px; border:1px solid var(--line); background:#fff9fb; }
+.discount-toggle { display:flex !important; justify-content:space-between; align-items:center; gap:15px; border:1px dashed #d9b2c4; background:#fff9fb; padding:12px; }
+.discount-toggle b,.discount-toggle small { display:block; }.discount-toggle input { width:18px; height:18px; accent-color:var(--berry); margin:0; flex-shrink:0; }
+@media (max-width:700px) { .product-form-grid { grid-template-columns:1fr; }.product-form-grid .full-field { grid-column:auto; }.product-create-card > .button { width:calc(100% - 44px); } }
