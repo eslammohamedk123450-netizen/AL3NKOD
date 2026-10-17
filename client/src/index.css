@@ -177,3 +177,8 @@ h1 em,h2 em { font-family:'Playfair Display',serif; color:var(--berry); font-wei
 .footer-socials a { width:auto; min-width:31px; padding:0 9px; gap:6px; }
 .footer-socials a span { font-size:9px !important; font-weight:700; }
 @media (max-width:700px) { .footer-connect { align-items:stretch; flex-direction:column; padding:38px 0 30px; }.footer-connect h2 { font-size:26px; }.footer-whatsapp { width:100%; } }
+
+.product-edit-modal { width:min(720px,100%); }
+.product-edit-modal .product-form-grid { margin-bottom:20px; }
+.product-edit-button { min-height:30px; padding:0 10px; font-size:10px; white-space:nowrap; }
+@media (max-width:700px) { .product-edit-modal { padding:28px 18px; }.product-edit-modal .product-form-grid { grid-template-columns:1fr; } }
