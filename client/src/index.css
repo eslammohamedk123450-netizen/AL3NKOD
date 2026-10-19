@@ -182,3 +182,22 @@ h1 em,h2 em { font-family:'Playfair Display',serif; color:var(--berry); font-wei
 .product-edit-modal .product-form-grid { margin-bottom:20px; }
 .product-edit-button { min-height:30px; padding:0 10px; font-size:10px; white-space:nowrap; }
 @media (max-width:700px) { .product-edit-modal { padding:28px 18px; }.product-edit-modal .product-form-grid { grid-template-columns:1fr; } }
+
+.gallery-upload-field { grid-column: 1 / -1; }
+.gallery-upload-preview { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.gallery-upload-preview > div { position:relative; width:68px; height:68px; }
+.gallery-upload-preview img { width:100%; height:100%; object-fit:cover; border-radius:8px; border:1px solid var(--line); }
+.gallery-upload-preview button { position:absolute; top:-6px; left:-6px; width:21px; height:21px; border:0; border-radius:50%; background:var(--berry-deep); color:#fff; display:grid; place-items:center; cursor:pointer; }
+.product-thumbnails { display:flex; gap:10px; margin-top:12px; overflow-x:auto; padding-bottom:4px; }
+.product-thumbnails button { flex:0 0 70px; width:70px; height:70px; padding:3px; border:1px solid var(--line); background:#fff; border-radius:10px; cursor:pointer; transition:.2s ease; }
+.product-thumbnails button.active { border-color:var(--berry-deep); box-shadow:0 0 0 2px rgba(116,26,67,.12); }
+.product-thumbnails img { width:100%; height:100%; object-fit:cover; border-radius:7px; }
+.gallery-main-image { cursor:zoom-in; position:relative; overflow:hidden; }
+.gallery-main-image img { transition:transform .28s ease; }
+.image-zoom-hint { position:absolute; bottom:14px; right:14px; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.88); color:var(--berry-deep); font-size:10px; }
+.image-lightbox { position:fixed; inset:0; z-index:100; background:rgba(35,10,24,.9); display:grid; place-items:center; padding:30px; }
+.image-lightbox > img { max-width:min(88vw,900px); max-height:82vh; object-fit:contain; transition:transform .25s ease; cursor:zoom-out; }
+.lightbox-close { position:absolute; top:22px; right:22px; width:42px; height:42px; border:1px solid rgba(255,255,255,.35); border-radius:50%; background:rgba(255,255,255,.12); color:#fff; display:grid; place-items:center; cursor:pointer; }
+.lightbox-tools { position:absolute; bottom:24px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:14px; padding:8px 12px; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; }
+.lightbox-tools button { width:30px; height:30px; border:0; border-radius:50%; background:#fff; color:var(--berry-deep); font-size:20px; cursor:pointer; }
+@media (max-width:700px) { .image-lightbox { padding:18px; }.image-lightbox > img { max-width:94vw; max-height:75vh; }.image-zoom-hint { font-size:9px; } }

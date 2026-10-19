@@ -28,6 +28,7 @@ export const products = mysqlTable("products", {
   compareAtPrice: int("compareAtPrice"),
   description: text("description").notNull(),
   imageUrl: varchar("imageUrl", { length: 1000 }).notNull(),
+  galleryImages: varchar("galleryImages", { length: 8000 }).default("[]").notNull(),
   badge: varchar("badge", { length: 80 }),
   stock: int("stock").default(10).notNull(),
   featured: int("featured").default(0).notNull(),

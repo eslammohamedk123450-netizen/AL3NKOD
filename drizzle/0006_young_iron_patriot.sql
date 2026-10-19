@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `galleryImages` varchar(8000) DEFAULT '[]' NOT NULL;

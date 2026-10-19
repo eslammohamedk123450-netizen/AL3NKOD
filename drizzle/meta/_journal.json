@@ -43,6 +43,13 @@
       "when": 1791931567634,
       "tag": "0005_salty_ulik",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1792437191594,
+      "tag": "0006_young_iron_patriot",
+      "breakpoints": true
     }
   ]
 }
