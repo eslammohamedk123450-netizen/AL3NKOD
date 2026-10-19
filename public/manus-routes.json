@@ -1,0 +1,1 @@
+{"routes":[{"path":"/","title":"آخر العنقود — المتجر"},{"path":"/track","title":"تتبّع الطلب"},{"path":"/product/:slug","title":"تفاصيل المنتج"},{"path":"/pages/:slug","title":"صفحة المتجر"},{"path":"/admin","title":"لوحة التحكم"}]}
