@@ -62,6 +62,12 @@ export const storeSettings = mysqlTable("storeSettings", {
   twitterUrl: varchar("twitterUrl", { length: 500 }).default("#twitter").notNull(),
   whatsappOrderMessage: varchar("whatsappOrderMessage", { length: 500 }).default("مرحباً آخر العنقود، أود تأكيد طلبي رقم {orderCode}.").notNull(),
   checkoutInstructions: varchar("checkoutInstructions", { length: 500 }).default("بعد التسجيل اضغطي على زر واتساب لإرسال تفاصيل طلبك والتواصل مع فريق آخر العنقود.").notNull(),
+  floatingOfferEnabled: int("floatingOfferEnabled").default(1).notNull(),
+  floatingOfferTitle: varchar("floatingOfferTitle", { length: 160 }).default("عرض خاص لكِ").notNull(),
+  floatingOfferMessage: varchar("floatingOfferMessage", { length: 255 }).default("خصم مميز على اختيارات منتقاة لفترة محدودة").notNull(),
+  floatingOfferButtonLabel: varchar("floatingOfferButtonLabel", { length: 120 }).default("شاهدي العرض").notNull(),
+  floatingOfferDiscountText: varchar("floatingOfferDiscountText", { length: 80 }).default("خصم خاص").notNull(),
+  floatingOfferProductId: int("floatingOfferProductId"),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
