@@ -1,46 +1,69 @@
 import "dotenv/config";
-import { DEFAULT_PRODUCTS, getDb } from "./db";
-import { categories, contentSections, products, siteMenuItems, sitePages, storeSettings } from "../drizzle/schema";
+import { readFileSync } from "node:fs";
+import { getDb } from "./db";
+import { categories, contentSections, discountCodes, products, siteMenuItems, sitePages, storeSettings } from "../drizzle/schema";
 
+type ExportRecord = Record<string, any>;
+type StoreExport = {
+  settings: ExportRecord;
+  products: ExportRecord[];
+  categories: string[];
+  menus: ExportRecord[];
+  pages: ExportRecord[];
+  sections: ExportRecord[];
+  discountCodes: ExportRecord[];
+};
+
+const storeExport = JSON.parse(readFileSync(new URL("../data/store-export.json", import.meta.url), "utf8")) as StoreExport;
 const db = await getDb();
 if (!db) { console.log("[Seed] DATABASE_URL is not available; skipping seed."); process.exit(0); }
 
+const stripMeta = ({ id, createdAt, updatedAt, ...record }: ExportRecord) => record;
+
 const existingProducts = await db.select().from(products).limit(1);
 if (existingProducts.length === 0) {
-  await db.insert(products).values(DEFAULT_PRODUCTS.map(({ id, createdAt, updatedAt, ...product }) => product));
-  console.log(`[Seed] Inserted ${DEFAULT_PRODUCTS.length} products.`);
+  await db.insert(products).values(storeExport.products as any);
+  console.log(`[Seed] Inserted ${storeExport.products.length} exported products with local catalog images.`);
 }
+
 const existingSettings = await db.select().from(storeSettings).limit(1);
 if (existingSettings.length === 0) {
-  await db.insert(storeSettings).values({ siteName: "آخر العنقود", logoText: "آخر العنقود", tagline: "تفاصيل صغيرة، أثر كبير", whatsappNumber: "201012345678", announcement: "شحن مجاني للطلبات فوق 900 جنيه", primaryColor: "#741A43", heroTitle: "عطوركِ... أثرٌ لا يُنسى", heroSubtitle: "اكتشفي قطعاً صغيرة تصنع فرقاً كبيراً. عطور، إكسسوارات، وتفاصيل تشبهك.", heroPrimaryLabel: "تسوّقي المجموعة", heroPrimaryHref: "#new", heroSecondaryLabel: "تعرفي على حكايتنا", heroSecondaryHref: "#story", footerNote: "قطع منتقاة لتكمّل حضورك وتبقى في الذاكرة.", showHero: 1, showCollections: 1, showProducts: 1, showStory: 1, showNewsletter: 1, instagramUrl: "#instagram", facebookUrl: "#facebook", tiktokUrl: "#tiktok", twitterUrl: "#twitter", whatsappOrderMessage: "مرحباً آخر العنقود، أود تأكيد طلبي رقم {orderCode}.", checkoutInstructions: "بعد التسجيل اضغطي على زر واتساب لإرسال تفاصيل طلبك والتواصل مع فريق آخر العنقود." });
-  console.log("[Seed] Inserted store settings.");
+  await db.insert(storeSettings).values(storeExport.settings as any);
+  console.log("[Seed] Inserted exported store settings.");
 }
+
 const existingCategories = await db.select().from(categories).limit(1);
 if (existingCategories.length === 0) {
-  await db.insert(categories).values([{ name: "عطور", slug: "perfumes" }, { name: "إكسسوارات", slug: "accessories" }]);
-  console.log("[Seed] Inserted categories.");
+  const categoryRows = storeExport.categories.map(name => ({ name, slug: name === "عطور" ? "perfumes" : name === "إكسسوارات" ? "accessories" : `category-${name}` }));
+  await db.insert(categories).values(categoryRows as any);
+  console.log(`[Seed] Inserted ${categoryRows.length} exported categories.`);
 }
+
 const existingMenus = await db.select().from(siteMenuItems).limit(1);
-if (existingMenus.length === 0) {
-  await db.insert(siteMenuItems).values([
-    { label: "الرئيسية", href: "/", location: "header", sortOrder: 1, enabled: 1 },
-    { label: "التصنيفات", href: "#collections", location: "header", sortOrder: 2, enabled: 1 },
-    { label: "وصل حديثاً", href: "#new", location: "header", sortOrder: 3, enabled: 1 },
-    { label: "حكاية العنقود", href: "#story", location: "header", sortOrder: 4, enabled: 1 },
-    { label: "تتبّع الطلب", href: "/track", location: "header", sortOrder: 5, enabled: 1 },
-    { label: "كل المنتجات", href: "/", location: "footer", sortOrder: 1, enabled: 1 },
-    { label: "تتبّع طلبك", href: "/track", location: "footer", sortOrder: 2, enabled: 1 },
-  ]);
-  console.log("[Seed] Inserted menu items.");
+if (existingMenus.length === 0 && storeExport.menus.length) {
+  await db.insert(siteMenuItems).values(storeExport.menus.map(stripMeta) as any);
+  console.log(`[Seed] Inserted ${storeExport.menus.length} exported menu items.`);
 }
+
 const existingPages = await db.select().from(sitePages).limit(1);
-if (existingPages.length === 0) {
-  await db.insert(sitePages).values([
-    { title: "عن آخر العنقود", slug: "about", path: "/pages/about", body: "نؤمن أن القطعة المناسبة لا تزيّن إطلالتك فقط، بل تقول شيئاً عنك.", metaTitle: "عن آخر العنقود", published: 1, sortOrder: 1 },
-    { title: "الشحن والاستبدال", slug: "shipping", path: "/pages/shipping", body: "نشحن إلى كل محافظات مصر ونتابع معك كل خطوة حتى يصل طلبك.", metaTitle: "الشحن والاستبدال", published: 1, sortOrder: 2 },
-  ]);
-  console.log("[Seed] Inserted starter pages.");
+if (existingPages.length === 0 && storeExport.pages.length) {
+  await db.insert(sitePages).values(storeExport.pages.map(stripMeta) as any);
+  console.log(`[Seed] Inserted ${storeExport.pages.length} exported pages.`);
 }
+
 const existingSections = await db.select().from(contentSections).limit(1);
-if (existingSections.length > 0) console.log("[Seed] Existing custom sections preserved.");
+if (existingSections.length === 0 && storeExport.sections.length) {
+  await db.insert(contentSections).values(storeExport.sections.map(stripMeta) as any);
+  console.log(`[Seed] Inserted ${storeExport.sections.length} exported content sections.`);
+}
+
+const existingDiscounts = await db.select().from(discountCodes).limit(1);
+if (existingDiscounts.length === 0 && storeExport.discountCodes.length) {
+  await db.insert(discountCodes).values(storeExport.discountCodes.map(discount => ({
+    ...stripMeta(discount),
+    expiresAt: discount.expiresAt ? new Date(discount.expiresAt) : null,
+  })) as any);
+  console.log(`[Seed] Inserted ${storeExport.discountCodes.length} exported discount codes.`);
+}
+
 process.exit(0);
